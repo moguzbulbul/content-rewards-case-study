@@ -264,7 +264,8 @@ body:has(#components .hasPanel){overflow:hidden}
          for(const el of document.querySelectorAll('body>header,main>section:not(#components),#components>article,body>footer'))if(el!==article)el.inert=open
          fit()
        }
-       const sizing=new ResizeObserver(fit)
+       // Write the measured height after ResizeObserver finishes delivering this frame.
+       const sizing=new ResizeObserver(()=>requestAnimationFrame(fit))
        sizing.observe(box)
        sizing.observe(stage)
        window.addEventListener('resize',fit)
@@ -379,11 +380,17 @@ function openPreview(type,i=0,review=false){
  sizeExampleDialog()
  if(first){if(!dayFrame.srcdoc)dayFrame.srcdoc=decode('n');return}
  iframe.onload=()=>{
-  if(!dialog.open||movie)return
-  if(!review){if(thirty){const b=[...iframe.contentDocument.querySelectorAll("button")].find(x=>x.textContent.trim()==="30D");b?.click()}return}
+  if(!dialog.open||movie||(!review&&!thirty))return
   const doc=iframe.contentDocument
   function focusReview(){
    if(!dialog.open||!doc.body)return
+   if(iframe.contentDocument!==doc)return
+   if(!review){
+    const range=Array.from(doc.querySelectorAll('button')).find(b=>b.textContent.trim()==='30D')
+    if(!range){requestAnimationFrame(focusReview);return}
+    range.click()
+    return
+   }
    const el=doc.querySelector('.reviewGroup')
    if(!el){if(dialog.open&&iframe.contentDocument===doc)requestAnimationFrame(focusReview);return}
    if(draftMode)el.querySelectorAll('.pickClip button')[1]?.click()
